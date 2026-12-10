@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HK PARK FINDER &amp; RENEWAL DASHBOARD</title>
+  <!-- ArcGIS Maps SDK for JavaScript 4.30 (Dark Theme) -->
+  <link rel="stylesheet" href="https://js.arcgis.com/4.30/esri/themes/dark/main.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261210_nav3" />
+  <script src="https://js.arcgis.com/4.30/"></script>
+</head>
+<body>
+  <!-- ===================== TOP HEADER BAR ===================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo" id="brandLogo"></div>
+      <div class="brand-text">
+        <h1>HK PARK FINDER &amp; RENEWAL DASHBOARD</h1>
+        <div class="subtitle">Hong Kong 112 Study Parks · Ecological–Social Dual Performance &amp; 16-Scenario Platform</div>
+      </div>
+    </div>
+
+    <div class="mode-switcher" role="tablist" aria-label="Dashboard Mode">
+      <button class="mode-btn active" id="btnModeResident" data-mode="resident" role="tab" aria-selected="true">
+        <span class="mode-ico" id="icoResident"></span>
+        <span>Resident Explorer</span>
+      </button>
+      <button class="mode-btn" id="btnModePlanner" data-mode="planner" role="tab" aria-selected="false">
+        <span class="mode-ico" id="icoPlanner"></span>
+        <span>Planner Workspace</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================== 3-COLUMN WORKSPACE ===================== -->
+  <main class="workspace-grid">
+    <!-- LEFT NAVIGATION SIDEBAR -->
+    <aside class="panel left-sidebar" id="leftSidebar">
+      <!-- RESIDENT MODE PANELS -->
+      <div id="residentSidebar" style="display:flex;flex-direction:column;gap:12px;">
+        <!-- Module 1: Origin Selection -->
+        <section class="module-section">
+          <div class="module-header">
+            <div class="module-title"><span class="step-badge">1</span> Origin Selection</div>
+            <button class="btn-ghost" id="btnClearOrigin" title="Clear origin & reset to Hong Kong extent">Clear</button>
+          </div>
+          <div class="search-wrap">
+            <div class="search-input-box">
+              <input type="text" id="originSearchInput" class="search-input" placeholder="Select / search estate (EN/中文)" autocomplete="off" />
+              <button type="button" class="dropdown-caret-btn" id="originDropdownToggle" title="Open origin dropdown">▾</button>
+            </div>
+            <div class="dropdown-list" id="originDropdown"></div>
+          </div>
+          <div class="selected-pill hidden" id="selectedOriginCard">
+            <div class="pill-top">
+              <span class="pill-title" id="originTitle">—</span>
+              <span class="tag" id="originBid">—</span>
+            </div>
+            <div class="pill-meta" id="originMeta">—</div>
+          </div>
+        </section>
+
+        <!-- Module 2: Park Recommendation -->
+        <section class="module-section">
+          <div class="module-header">
+            <div class="module-title"><span class="step-badge">2</span> Park Recommendation</div>
+            <button class="btn-ghost" id="btnResetPrefs">Reset</button>
+          </div>
+
+          <div class="search-wrap">
+            <div class="search-input-box">
+              <input type="text" id="residentParkSearchInput" class="search-input" placeholder="Select / search park (EN/中文)" autocomplete="off" />
+              <button type="button" class="dropdown-caret-btn" id="residentParkDropdownToggle" title="Open park dropdown">▾</button>
+            </div>
+            <div class="dropdown-list" id="residentParkDropdown"></div>
+          </div>
+
+          <div class="pref-grid" id="prefButtonGrid"></div>
+
+          <button class="btn-primary" id="btnRecommend">Recommend Parks</button>
+
+          <div class="rec-status hidden" id="recStatus"></div>
+          <div class="rec-list" id="recList"></div>
+        </section>
+
+        <!-- Module 3: Multi-Modal Route Planning -->
+        <section class="module-section">
+          <div class="module-header">
+            <div class="module-title"><span class="step-badge">3</span> Route Planning</div>
+            <button class="btn-ghost" id="btnClearRoute">Clear</button>
+          </div>
+          <div style="font-size:11.5px;color:#94a3b8;" id="routePairInfo">
+            Select an origin &amp; a target park to plan Walk / Bus / MTR / Drive routes.
+          </div>
+          <button class="btn-primary btn-route" id="btnPlanRoute" disabled>Route to Selected Park</button>
+          <div class="route-modes-grid" id="routeModesGrid"></div>
+          <div class="route-summary-box hidden" id="routeSummaryBox"></div>
+        </section>
+      </div>
+
+      <!-- PLANNER MODE PANELS -->
+      <div id="plannerSidebar" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <!-- Module 1: 16-Scenario Park Audit & Strategy Lookup -->
+        <section class="module-section">
+          <div class="module-header">
+            <div class="module-title"><span class="step-badge gold">1</span> 16-Scenario Park Audit</div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="tag" id="plannerTotalBadge">112 Parks</span>
+              <button class="btn-ghost" id="btnClearPlannerPark" title="Clear selected park & reset view">Clear</button>
+            </div>
+          </div>
+
+          <div class="search-wrap">
+            <div class="search-input-box">
+              <input type="text" id="plannerParkSearchInput" class="search-input" placeholder="Select / search park (EN/中文)" autocomplete="off" />
+              <button type="button" class="dropdown-caret-btn" id="plannerParkDropdownToggle" title="Open park dropdown">▾</button>
+            </div>
+            <div class="dropdown-list" id="plannerParkDropdown"></div>
+          </div>
+
+          <div class="scenario-accordion" id="scenarioAccordion"></div>
+
+          <div class="attr-card hidden" id="plannerParkAttrCard"></div>
+        </section>
+
+        <!-- Module 2: 18-Indicator Thematic Surface Lookup -->
+        <section class="module-section">
+          <div class="module-header">
+            <div class="module-title"><span class="step-badge gold">2</span> Indicator Surfaces (18)</div>
+            <button class="btn-ghost" id="btnClearIndicator">Clear</button>
+          </div>
+          <div id="plannerIndicatorGroups" style="display:flex;flex-direction:column;gap:9px;"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- CENTER MAIN WEB MAP -->
+    <section class="panel center-map-panel">
+      <div id="mainMapView"></div>
+      <div class="map-overlay-bar">
+        <button class="map-chip" id="btnResetExtent" title="Reset view to full Hong Kong extent">
+          <span>↺</span><span>HK Extent</span>
+        </button>
+        <div class="map-chip" id="zoomHintChip" style="cursor:default;">
+          <span>Zoom in for facilities &amp; entrances</span>
+        </div>
+      </div>
+      <div class="map-status-toast" id="mapToast"></div>
+    </section>
+
+    <!-- RIGHT DUAL WINDOWS -->
+    <section class="right-column">
+      <!-- TOP-RIGHT: REAL-SCENE PARK PHOTO (BOTH MODES) -->
+      <div class="panel">
+        <div class="window-header">
+          <span class="window-title" id="photoWindowTitle">Park Scene Photo</span>
+          <button class="btn-ghost hidden" id="btnExpandPhoto" style="padding:2px 7px;font-size:11px;">Expand</button>
+        </div>
+        <div class="window-body">
+          <div class="empty-placeholder" id="photoEmptyState">
+            <div id="emptyPhotoIcon"></div>
+            <span>Select any park to inspect its real-scene photograph</span>
+          </div>
+          <div class="photo-stage" id="photoStage">
+            <img id="parkPhotoImg" alt="Selected Park Scene" />
+            <div class="photo-caption">
+              <div class="p-en" id="photoCapEn"></div>
+              <div class="p-cn">
+                <span id="photoCapCn"></span>
+                <span id="photoCapScore"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM-RIGHT: IMAGERY PARK DETAIL MAP (RESIDENT) / 18-INDICATOR RASTER VIEWER (PLANNER) -->
+      <div class="panel">
+        <div class="window-header">
+          <span class="window-title" id="bottomRightTitle">Park Detail Imagery Map</span>
+          <span class="tag hidden" id="bottomRightTag"></span>
+        </div>
+        <div class="window-body">
+          <!-- Resident Bottom-Right: World Imagery Web Map -->
+          <div id="imageryMapView"></div>
+
+          <!-- Planner Bottom-Right: Static Thematic Raster Viewer -->
+          <div class="empty-placeholder hidden" id="rasterEmptyState">
+            <div id="emptySearchIcon"></div>
+            <span>Select an indicator on the left to inspect its Hong Kong thematic surface</span>
+          </div>
+          <div class="raster-viewer" id="rasterViewer">
+            <div class="raster-controls">
+              <button class="raster-ctrl-btn" id="btnRasterZoomIn" title="Zoom in">+</button>
+              <button class="raster-ctrl-btn" id="btnRasterZoomOut" title="Zoom out">−</button>
+              <button class="raster-ctrl-btn" id="btnRasterReset" title="Reset zoom">1:1</button>
+              <button class="raster-ctrl-btn" id="btnRasterExpand" title="Fullscreen">⤢</button>
+            </div>
+            <img id="rasterImg" alt="Indicator Thematic Map" />
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FULLSCREEN LIGHTBOX -->
+  <div class="lightbox" id="lightboxModal">
+    <div class="lightbox-bar">
+      <span id="lightboxTitle"></span>
+      <button class="btn-ghost" id="btnCloseLightbox">Close (Esc)</button>
+    </div>
+    <img id="lightboxImg" alt="Expanded View" />
+  </div>
+
+  <script type="module" src="js/app.js?v=20261210_nav5"></script>
+</body>
+</html>
